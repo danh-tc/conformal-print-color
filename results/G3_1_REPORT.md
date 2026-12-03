@@ -38,7 +38,7 @@ FDR ≤ q ở mọi cấu hình của cả hai chiều. Coverage 0,890–0,911 (
 - Ở F52→F51 hai quy tắc có FDR gần bằng nhau (khoảng 0,08). Ở mức đó cfBH chọn được gấp đôi số patch. Đây là so sánh gần nhất với "cùng mức FDR" mà ta có cho tới nay.
 - Ở PC11→PC10 A = 1 với lookup, poly, MLP, quy tắc r_CP,norm < τ có FDR 0,137–0,158, vượt q. Ở PC11→PC10 A = 0, MLP có r_CP,norm chấp nhận vài patch và tất cả đều sai (FDR = 1).
 - Global CP radius là luật được ăn cả ngã về không: không chọn gì ở A ≤ 1 và trên Fogra.
-- Luật thô r̂ < τ có FDR 0,20–0,96.
+- Luật thô r̂ < τ có FDR 0,20–0,96, trừ APTEC ở A = 50 (oracle 99%).
 
 ## Phát hiện thêm
 
