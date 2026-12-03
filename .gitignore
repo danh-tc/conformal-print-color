@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# Registry data are not redistributed; see data/README.md
+data/raw/*.txt
