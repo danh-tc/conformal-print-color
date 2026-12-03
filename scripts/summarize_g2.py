@@ -26,7 +26,7 @@ def summarise(df):
         r = {
             "pair": pair, "A": A, "N": N, "base": base, "budget": A + N, "splits": len(g),
             "mean_dE00": g.z_mean.mean(), "p95_dE00": g.z_p95.mean(),
-            "oracle_safe_frac": g.oracle_safe_frac.mean(), "oracle_R/1588": g.oracle_reduction.mean(),
+            "oracle_safe_frac": g.oracle_safe_frac.mean(), "oracle_safe_R/1588": g.oracle_safe_reduction.mean(),
             "cov_nominal": conformal_k(N, ALPHA) / (N + 1), "cov_band90": f"[{lo:.3f}, {hi:.3f}]",
             "cov_global": g[f"cov_global_{ALPHA}"].mean(), "cov_global_se": se(g[f"cov_global_{ALPHA}"]),
             "cov_norm": g[f"cov_norm_{ALPHA}"].mean(), "cov_norm_se": se(g[f"cov_norm_{ALPHA}"]),
@@ -38,6 +38,11 @@ def summarise(df):
             "cfbh_R": g.cfbh_R.mean(), "cfbh_R/1588": g.cfbh_reduction.mean(), "cfbh_R/1588_sd": g.cfbh_reduction.std(ddof=1),
             "cfbh_power": g.cfbh_power.mean(), "cfbh_empty_rate": g.cfbh_empty.mean(), "R_min": int(g.cfbh_rmin.iloc[0]),
             "naive_FDR": g.naive_fdp.mean(), "naive_R/1588": g.naive_reduction.mean(),
+            "cpnorm_FDR": g.cpnorm_fdp.mean(), "cpnorm_R/1588": g.cpnorm_reduction.mean(),
+            "cpnorm_empty_rate": g.cpnorm_empty.mean(),
+            "cpglobal_FDR": g.cpglobal_fdp.mean(), "cpglobal_R/1588": g.cpglobal_reduction.mean(),
+            "mu_n_sat": g.mu_n_sat.mean(), "mu_n_ties": g.mu_n_ties.mean(),
+            "mu_n_gaps_below_1e-8": g.mu_n_gaps_below_eps.mean(),
         }
         r["gate_cov"] = (r["cov_global"] >= r["cov_nominal"] - 3 * r["cov_global_se"]) and \
                         (r["cov_norm"] >= r["cov_nominal"] - 3 * r["cov_norm_se"])
@@ -56,7 +61,8 @@ def main():
     pd.set_option("display.width", 250, "display.max_columns", 50, "display.max_rows", 200)
     cols = ["pair", "A", "N", "base", "mean_dE00", "oracle_safe_frac", "oracle_R/1588", "cov_nominal",
             "cov_global", "cov_norm", "rad_norm_mean", "cfbh_FDR", "cfbh_FDP_p95", "cfbh_R/1588",
-            "cfbh_power", "cfbh_empty_rate", "naive_FDR", "naive_R/1588", "gate_all"]
+            "cfbh_power", "cfbh_empty_rate", "naive_FDR", "naive_R/1588", "cpnorm_FDR", "cpnorm_R/1588",
+            "cpglobal_FDR", "cpglobal_R/1588", "mu_n_sat", "mu_n_gaps_below_1e-8", "gate_all"]
     print(s[cols].round(3).to_string(index=False))
 
 

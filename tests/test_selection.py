@@ -53,22 +53,52 @@ def test_ties_are_rejected():
 
 
 def test_decisions_do_not_depend_on_test_labels():
-    """Leakage check at the experiment level: perturbing test labels must not change
-    the radius, the selection size, or the naive rule; only the scored metrics move."""
+    """Leakage check at the experiment level: replacing every test label must leave every
+    Accept mask (cfBH, naive, r_CP < tau) and the CP radii unchanged, element by element."""
     from cpc.experiment import evaluate
     rng = np.random.default_rng(3)
     T, N = 600, 100
-    z = rng.gamma(2, 1, T)
-    r, mu, eps = rng.gamma(2, 1, T), rng.uniform(0, 1, T), rng.uniform(0, 1e-8, T)
+    z = rng.gamma(1.5, 1, T)
+    r = z * np.exp(rng.normal(0, 0.2, T))       # informative predicted error
+    mu, eps = 1 / (1 + r), rng.uniform(0, 1, T)
     u = np.maximum(r, 0.05)
     perm = rng.permutation(T)
     cal, test = perm[:N], perm[N:]
     z2 = z.copy()
     z2[test] = rng.gamma(2, 1, len(test))
-    e1 = evaluate(z, r, u, mu, eps, cal, test, 2.0, 0.1, (0.1,))
-    e2 = evaluate(z2, r, u, mu, eps, cal, test, 2.0, 0.1, (0.1,))
-    for k in ("cfbh_R", "naive_R", "rad_mean_norm_0.1", "rad_mean_global_0.1"):
+    e1, m1 = evaluate(z, r, u, mu, eps, cal, test, 2.0, 0.1, (0.1,), return_masks=True)
+    e2, m2 = evaluate(z2, r, u, mu, eps, cal, test, 2.0, 0.1, (0.1,), return_masks=True)
+    assert set(m1) == {"cfbh", "naive", "cpglobal", "cpnorm"}
+    assert m1["cfbh"].any()  # non-trivial selection, so the comparison means something
+    for k in m1:
+        assert np.array_equal(m1[k], m2[k]), k
+    for k in ("rad_mean_norm_0.1", "rad_mean_global_0.1"):
         assert e1[k] == e2[k]
+    # and changing a calibration label does change the decisions
+    z3 = z.copy()
+    z3[cal] = 0.0
+    _, m3 = evaluate(z3, r, u, mu, eps, cal, test, 2.0, 0.1, (0.1,), return_masks=True)
+    assert not np.array_equal(m1["cfbh"], m3["cfbh"])
+
+
+def test_jitter_never_reorders_distinct_mu():
+    """mu gaps far below any additive jitter scale must still be ranked by mu."""
+    tau = 2.0
+    cal_z = np.array([3.0, 3.0])                 # two unsafe calibration points
+    cal_mu = np.array([0.5, 0.5 + 1e-12])
+    cal_eps = np.array([0.9, 0.0])
+    test_mu = np.array([0.5 + 5e-13])            # strictly between the two
+    p = cf_pvalues(cal_z, cal_mu, cal_eps, test_mu, np.array([0.0]), tau)
+    # V_cal = [-0.5, -0.5-1e-12]; V_hat = -0.5-5e-13 -> exactly one V_i < V_hat
+    np.testing.assert_allclose(p, [2 / 3])
+
+
+def test_exact_mu_ties_broken_by_jitter():
+    cal_z = np.array([3.0, 3.0, 3.0])
+    cal_mu = np.array([0.7, 0.7, 0.7])
+    cal_eps = np.array([0.1, 0.5, 0.9])
+    p = cf_pvalues(cal_z, cal_mu, cal_eps, np.array([0.7]), np.array([0.6]), 2.0)
+    np.testing.assert_allclose(p, [(1 + 2) / 4])  # eps 0.1, 0.5 < 0.6
 
 
 def test_cfbh_fdr_finite_population_simulation():
@@ -82,7 +112,7 @@ def test_cfbh_fdr_finite_population_simulation():
     fdps, Rs = [], []
     for s in range(1500):
         r = np.random.default_rng(s)
-        eps = r.uniform(0, 1e-8, T)
+        eps = r.uniform(0, 1, T)
         perm = r.permutation(T)
         cal, test = perm[:N], perm[N:]
         acc = cfbh(z[cal], mu[cal], eps[cal], mu[test], eps[test], tau, q)

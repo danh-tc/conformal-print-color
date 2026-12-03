@@ -1,11 +1,14 @@
 """G2 prototype: CP + cfBH on a finite chart with random calibration splits.
 
-Design per split (seed s), fixed before any target label is used:
-  * per-patch jitter eps ~ U[0, 1e-8] for all 1588 chart patches;
-  * a uniform random permutation of the target pool:
-      A = 0  : pool = 1588 patches; first N -> calibration, rest -> test.
-      A = 1  : the paper white (CMYK 0,0,0,0) is measured; pool = remaining 1587.
-      A = 50 : pool = 1588; first 50 -> adaptation, next N -> calibration, rest -> test.
+Design per split s, fixed before any target label is used. Three independent random
+streams are spawned from SeedSequence(seed0 + s):
+  * jitter      : per-patch eps ~ U[0, 1] for all 1588 patches (lexicographic tie-break only);
+  * adaptation  : A = 50 draws 50 patches uniformly without replacement from the chart;
+                  A = 1 measures the paper white (deterministic); A = 0 draws nothing;
+  * calibration : a uniform random permutation of the patches not used for adaptation;
+                  its first N -> calibration, rest -> test (N = 100 is a prefix of N = 200).
+  The adaptation stream is shared across N and base models; the calibration stream is
+  spawned per A, so the calibration draw does not depend on how the adaptation draw was made.
   Measurement budget = A + N; reduction = R / 1588 (chart size).
 Target test labels are only used in `evaluate`, after all decisions are made.
 """
@@ -14,7 +17,9 @@ import numpy as np
 from .color import delta_e00, paper_white_correct
 from .conformal import coverage_band, radius
 from .models import BASES, ErrorModel, adapt_residual, fit_source
-from .selection import cfbh, r_min, selection_metrics
+from .selection import cfbh, mu_diagnostics, r_min, selection_metrics
+
+CP_BASELINE_ALPHA = 0.10  # prespecified level for the r_CP(x) < tau baseline
 
 CHART = 1588
 
@@ -42,16 +47,32 @@ def source_stage(pair, seed=0, bases=BASES, log=print):
     return out
 
 
-def make_split(pair, A, N, rng):
-    T = CHART
-    w = pair["white_idx"]
+def split_streams(seed):
+    """Independent generators for jitter, adaptation and calibration (per A)."""
+    ss = np.random.SeedSequence(seed)
+    jit, ada, cal = ss.spawn(3)
+    return (np.random.default_rng(jit), np.random.default_rng(ada),
+            {A: np.random.default_rng(c) for A, c in zip((0, 1, 50), cal.spawn(3))})
+
+
+def draw_adaptation(pair, A, rng_adapt):
+    if A == 0:
+        return np.array([], int)
     if A == 1:
-        pool = np.setdiff1d(np.arange(T), [w])
-        perm = rng.permutation(pool)
-        adapt, cal, test = np.array([w]), perm[:N], perm[N:]
-    else:
-        perm = rng.permutation(T)
-        adapt, cal, test = perm[:A], perm[A:A + N], perm[A + N:]
+        return np.array([pair["white_idx"]])
+    return np.sort(rng_adapt.choice(CHART, size=A, replace=False))
+
+
+def make_split(pair, A, N, rng_cal, adapt=None, rng_adapt=None):
+    """Adaptation set (fixed or drawn), then a uniform permutation of the remaining pool.
+    rng_cal must be a fresh generator in the same state for every N so that N=100 is a
+    prefix of N=200."""
+    T = CHART
+    if adapt is None:
+        adapt = draw_adaptation(pair, A, rng_adapt if rng_adapt is not None else rng_cal)
+    pool = np.setdiff1d(np.arange(T), adapt)
+    perm = rng_cal.permutation(pool)
+    cal, test = perm[:N], perm[N:]
     assert len(np.intersect1d(adapt, cal)) == 0 and len(np.intersect1d(adapt, test)) == 0
     assert len(np.intersect1d(cal, test)) == 0
     assert len(adapt) + len(cal) + len(test) == T
@@ -77,13 +98,25 @@ def predictor(pair, src, base, A, adapt, tau, seed=0):
     return pred, r, u, mu
 
 
-def evaluate(z, r, u, mu, eps, cal, test, tau, q, alphas):
-    """All decisions use z[cal] only; z[test] is used afterwards for scoring."""
+def decide(zc, r, u, mu, eps, cal, test, tau, q):
+    """All Accept decisions. Takes calibration labels zc only; never sees test labels."""
+    acc = {"cfbh": cfbh(zc, mu[cal], eps[cal], mu[test], eps[test], tau, q),
+           "naive": r[test] < tau}  # uncalibrated predicted error, descriptive only
+    # r_CP(x) < tau: accept when the whole conformal ΔE00 set lies inside the tolerance.
+    for kind, uu in (("cpglobal", np.ones_like(u)), ("cpnorm", u)):
+        acc[kind] = radius(zc, uu[cal], uu[test], CP_BASELINE_ALPHA) < tau
+    return acc
+
+
+def evaluate(z, r, u, mu, eps, cal, test, tau, q, alphas, return_masks=False):
+    """Decisions use z[cal] only (via `decide`); z[test] is used afterwards for scoring."""
     zc, zt = z[cal], z[test]
     res = {
         "z_mean": float(zt.mean()), "z_med": float(np.median(zt)), "z_p95": float(np.percentile(zt, 95)),
-        "oracle_safe_frac": float((zt < tau).mean()),          # among test patches
-        "oracle_reduction": float((zt < tau).sum() / CHART),  # threshold-free upper bound on R/1588
+        "oracle_safe_frac": float((zt < tau).mean()),  # among test patches
+        # Ideal selection with zero false accepts if ground truth were known. Not an upper
+        # bound on R when a positive FDR is allowed (a rule may also accept unsafe patches).
+        "oracle_safe_reduction": float((zt < tau).sum() / CHART),
     }
     for a in alphas:
         for kind, uu in (("global", np.ones_like(u)), ("norm", u)):
@@ -93,14 +126,13 @@ def evaluate(z, r, u, mu, eps, cal, test, tau, q, alphas):
             res[f"rad_mean_{kind}_{a}"] = float(rad[fin].mean()) if fin.any() else np.inf
             res[f"rad_p95_{kind}_{a}"] = float(np.percentile(rad[fin], 95)) if fin.any() else np.inf
             res[f"rad_inf_{kind}_{a}"] = float((~fin).mean())
-    acc = cfbh(zc, mu[cal], eps[cal], mu[test], eps[test], tau, q)
-    for k, v in selection_metrics(acc, zt, tau, CHART).items():
-        res[f"cfbh_{k}"] = v
+    masks = decide(zc, r, u, mu, eps, cal, test, tau, q)
+    for name, acc in masks.items():
+        for k, v in selection_metrics(acc, zt, tau, CHART).items():
+            res[f"{name}_{k}"] = v
     res["cfbh_rmin"] = r_min(len(test), len(cal), q)
-    naive = r[test] < tau  # uncalibrated rule, descriptive only
-    for k, v in selection_metrics(naive, zt, tau, CHART).items():
-        res[f"naive_{k}"] = v
-    return res
+    res.update(mu_diagnostics(mu))
+    return (res, masks) if return_masks else res
 
 
 def run_pair(pair, n_splits=30, As=(0, 1, 50), Ns=(100, 200), q=0.10, tau=2.0,
@@ -109,14 +141,19 @@ def run_pair(pair, n_splits=30, As=(0, 1, 50), Ns=(100, 200), q=0.10, tau=2.0,
         src = source_stage(pair, bases=bases, log=log)
     rows = []
     for s in range(n_splits):
-        rng = np.random.default_rng(seed0 + s)
-        eps = rng.uniform(0, 1e-8, CHART)  # fixed per patch before the split
+        rng_jit, rng_ada, cal_seeds = split_streams(seed0 + s)
+        eps = rng_jit.uniform(0, 1, CHART)  # fixed per patch before the split
+        adapt50 = draw_adaptation(pair, 50, rng_ada)
         for A in As:
+            adapt = {0: np.array([], int), 1: np.array([pair["white_idx"]]), 50: adapt50}[A]
+            state = cal_seeds[A].bit_generator.state
             for N in Ns:
-                # Same permutation for every base model and both N (paired comparison).
-                adapt, cal, test = make_split(pair, A, N, np.random.default_rng([seed0 + s, A]))
+                # Same split for every base model; N = 100 is a prefix of N = 200.
+                g = np.random.default_rng()
+                g.bit_generator.state = state
+                adapt_, cal, test = make_split(pair, A, N, g, adapt=adapt)
                 for b in bases:
-                    pred, r, u, mu = predictor(pair, src, b, A, adapt, tau, seed=s)
+                    pred, r, u, mu = predictor(pair, src, b, A, adapt_, tau, seed=s)
                     z = delta_e00(pair["lab_tgt"], pred)
                     res = evaluate(z, r, u, mu, eps, cal, test, tau, q, alphas)
                     res.update(pair=f"{pair['src']}->{pair['tgt']}", split=s, A=A, N=N, base=b,
