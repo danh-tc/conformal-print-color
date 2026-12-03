@@ -59,7 +59,7 @@ def main():
     s = summarise(df)
     s.to_csv(res / "g2_summary.csv", index=False)
     pd.set_option("display.width", 250, "display.max_columns", 50, "display.max_rows", 200)
-    cols = ["pair", "A", "N", "base", "mean_dE00", "oracle_safe_frac", "oracle_R/1588", "cov_nominal",
+    cols = ["pair", "A", "N", "base", "mean_dE00", "oracle_safe_frac", "oracle_safe_R/1588", "cov_nominal",
             "cov_global", "cov_norm", "rad_norm_mean", "cfbh_FDR", "cfbh_FDP_p95", "cfbh_R/1588",
             "cfbh_power", "cfbh_empty_rate", "naive_FDR", "naive_R/1588", "cpnorm_FDR", "cpnorm_R/1588",
             "cpglobal_FDR", "cpglobal_R/1588", "mu_n_sat", "mu_n_gaps_below_1e-8", "gate_all"]

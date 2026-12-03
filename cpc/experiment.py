@@ -147,17 +147,22 @@ def run_pair(pair, n_splits=30, As=(0, 1, 50), Ns=(100, 200), q=0.10, tau=2.0,
         for A in As:
             adapt = {0: np.array([], int), 1: np.array([pair["white_idx"]]), 50: adapt50}[A]
             state = cal_seeds[A].bit_generator.state
+            splits = {}
             for N in Ns:
                 # Same split for every base model; N = 100 is a prefix of N = 200.
                 g = np.random.default_rng()
                 g.bit_generator.state = state
-                adapt_, cal, test = make_split(pair, A, N, g, adapt=adapt)
-                for b in bases:
-                    pred, r, u, mu = predictor(pair, src, b, A, adapt_, tau, seed=s)
-                    z = delta_e00(pair["lab_tgt"], pred)
+                splits[N] = make_split(pair, A, N, g, adapt=adapt)
+            for b in bases:
+                # The predictor depends only on source fits and the adaptation set,
+                # so it is fitted once and reused for every N.
+                pred, r, u, mu = predictor(pair, src, b, A, adapt, tau, seed=s)
+                z = delta_e00(pair["lab_tgt"], pred)
+                for N in Ns:
+                    adapt_, cal, test = splits[N]
                     res = evaluate(z, r, u, mu, eps, cal, test, tau, q, alphas)
                     res.update(pair=f"{pair['src']}->{pair['tgt']}", split=s, A=A, N=N, base=b,
-                               m=len(test), budget=len(adapt) + N)
+                               m=len(test), budget=len(adapt_) + N)
                     rows.append(res)
         log(f"  split {s + 1}/{n_splits} done")
     return rows
