@@ -22,10 +22,19 @@ SMOOTHINGS = (1e-4, 1e-3, 1e-2, 1e-1)
 WGRID = np.linspace(0, 1, 11)
 
 
+FALLBACKS = [0]  # count of rank-deficient fits refitted with a constant tail
+
+
 def rbf_fit(x, y, smoothing):
-    # thin-plate spline with linear tail; inputs CMYK/100
-    return RBFInterpolator(x / 100.0, y, kernel="thin_plate_spline", degree=1,
-                           smoothing=smoothing)
+    # thin-plate spline with linear tail; inputs CMYK/100. If the training CMYK do not span
+    # 4-D affinely (rank-deficient linear tail), refit with a constant tail (G2 addendum 1).
+    try:
+        return RBFInterpolator(x / 100.0, y, kernel="thin_plate_spline", degree=1,
+                               smoothing=smoothing)
+    except np.linalg.LinAlgError:
+        FALLBACKS[0] += 1
+        return RBFInterpolator(x / 100.0, y, kernel="thin_plate_spline", degree=0,
+                               smoothing=smoothing)
 
 
 def _folds(n, k, rng):

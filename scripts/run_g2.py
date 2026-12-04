@@ -8,6 +8,7 @@ import pandas as pd
 
 from aptc.data import load_pair
 from aptc.g2 import run_split
+from aptc.convert import FALLBACKS
 
 STRATA = {"all": lambda f: np.ones_like(f, bool), "floor_low": lambda f: f <= 1.0,
           "floor_high": lambda f: f > 1.0}
@@ -44,4 +45,5 @@ if __name__ == "__main__":
             raw[f"{seed}|q"] = r["q"]
     pd.DataFrame(rows).assign(src=src, tgt=tgt).to_csv(f"results/g2_{tag}_{src}_{tgt}.csv.gz", index=False)
     np.savez_compressed(f"results/g2_{tag}_{src}_{tgt}_perquery.npz", **raw)
-    print(src, tgt, tag, "done", len(rows))
+    Path(f"results/g2_{tag}_{src}_{tgt}_fallbacks.txt").write_text(f"{FALLBACKS[0]}\n")
+    print(src, tgt, tag, "done", len(rows), "rbf_fallbacks", FALLBACKS[0])

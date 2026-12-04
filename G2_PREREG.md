@@ -74,7 +74,7 @@ Across splits: mean and SD. Paired method differences: mean, 95% CI (t over spli
 Wilcoxon signed-rank p, share of splits where the first method is better.
 
 ## Hypotheses (evaluated on seeds 1000–1499, free unless stated)
-- **H1 (positive transfer).** F52→F51, PC10→PC11, PC11→PC10 at N ∈ {10, 25, 50}: B4 < B3 in
+- **H1 (positive transfer).** F52→F51, PC10→PC11, PC11→PC10 at N ∈ {25, 50} (Addendum 1): B4 < B3 in
   mean ΔE00 by ≥ 0.10, Wilcoxon p < 0.01.
 - **H2 (negative transfer associated with hard-to-reproduce colours).** F51→F52 at N ≥ 50:
   B4 − B3 > 0 overall (p < 0.01), and (B4 − B3) in floor-high > (B4 − B3) in floor-low
@@ -93,3 +93,13 @@ Wilcoxon signed-rank p, share of splits where the first method is better.
 - H3 holds and no G4 method beats B6 → B6 is reported as the recommended method; negative
   results are reported, not hidden.
 - Fixed settings: TAC 300% for all conditions; K tolerance ±10.
+
+## Addendum 1 (04/12/2026, after the prototype seeds 1000–1029, before any final result)
+The prototype crashed at N = 10: inside 5-fold CV a training fold of 8 patches can fail to span
+CMYK space affinely, so the TPS linear tail is rank-deficient (`LinAlgError`). The 5-seed check
+(seeds 900–904) had not hit this case. Changes, made before any final result was seen:
+1. **N = 10 is dropped**; N ∈ {25, 50, 100, 200}. H1 is evaluated at N ∈ {25, 50}.
+2. Any rank-deficient TPS fit (any N, any fold) is refitted with a constant tail (degree 0)
+   instead of crashing; the number of such refits is logged per direction
+   (`results/g2_*_fallbacks.txt`) and reported.
+No other change. Prototype seeds are re-run with this code.

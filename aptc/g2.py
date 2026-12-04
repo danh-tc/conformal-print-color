@@ -16,7 +16,7 @@ TAC = 300.0
 KTOL = 10.0
 POOL = 200  # paper white + 199
 NQ = 256
-NS = (10, 25, 50, 100, 200)
+NS = (25, 50, 100, 200)  # N = 10 dropped (G2 addendum 1)
 METHODS = ("B0", "B1", "B2", "B3", "B4", "B5", "B6")
 
 _poly = PolynomialFeatures(2)
