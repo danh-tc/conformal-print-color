@@ -32,7 +32,7 @@ Summaries: `g43_*_500_summary.csv`.
 That sparse B is chosen retrospectively, using test labels.
 
 ## Value of the finite-sample correction
-- RBF + `mucal` (same model and μ) exceeds q + 2SE in **9 of 16** cells. The failures are mostly at A = 50, with FDR up to 0.110 at q = 0.10 and P(FDP > q) up to 0.67.
+- RBF + `mucal` (same model and μ) exceeds q + 2SE in **7 of 16** cells. The failures are mostly at A = 50, with FDR up to 0.110 at q = 0.10 and P(FDP > q) up to 0.67.
 - At A = 100, mucal and cfBH are close.
 - With the ridge refit, mucal fails in 16 of 16 cells.
 
@@ -40,7 +40,7 @@ That sparse B is chosen retrospectively, using test labels.
 - With a good nonlinear refit, cfBH turns a sparse characterization into a risk-controlled
   accept/measure decision. The cost is about the calibration sample: roughly 35–75 extra patches, or 2–5% of the chart, at FDR ≤ 10%.
 - The sparse refit alone has no label-free way to know that its unmeasured patches meet the risk level.
-- A = 50 is too small for the RBF refit. cfBH then rejects many patches (+190 to +310 extra), so the refit budget matters.
+- A = 50 is too small for the RBF refit. cfBH then rejects many patches (+194 to +311 extra at q = 0.10), so the refit budget matters.
 - Limitations:
   - exploratory and post hoc;
   - FOGRA only;
