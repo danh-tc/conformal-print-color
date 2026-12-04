@@ -5,3 +5,5 @@ results/proto_*.csv.gz
 results/floor_*.npz
 results/g2_*_perquery.npz
 results/g2_proto_*.csv.gz
+results/g4_*_perquery.npz
+results/g4_proto_*.csv.gz
