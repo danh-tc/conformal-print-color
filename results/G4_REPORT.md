@@ -74,8 +74,17 @@ On FOGRA the hardest regions are the same:
 - Light colours and TAC < 100% are accepted almost entirely (93–99%).
 - Dark colours (L* < 40) and TAC ≥ 200% are almost never accepted (0–14%).
 
-Consistent message: **high-TAC and dark colours are where a new condition must still be measured.** This holds
-whatever the selection rule.
+Consistent message for the two configurations analysed (M3, M4): **high-TAC and dark colours are where a new
+condition must still be measured.** Caveats:
+- Only M3 and M4 were analysed by colour region.
+- On FOGRA very few high-TAC patches are accepted, so their false-accept proportion rests on few patches.
+- Figures are pooled over splits of the same chart. They are not independent prints and not a per-region FDR guarantee.
+
+## Corrections after the owner's review (04/12/2026)
+- **Paper white:** M4 and M5 never use the paper white, yet they count it as measured. This biases the hybrid by at most 1 patch and changes no verdict. It is fixed in G4.3, where the white is placed in the hybrid test set.
+- **Gate label:** the prereg called the third class "equivalent". It means no method won by > 16 patches with a CI excluding 0, so the summary now labels it **"inconclusive"**. No direction fell in this class.
+- **`raw_files`** now reads `.csv.gz` when the plain CSV is absent, so the summaries can be reproduced from the repository.
+- **`sparse_at`** reported the wrong variant name in some rows; fixed. The B values were unchanged.
 
 ## Pre-registered checks
 Unit tests (55 pass) cover the following:
