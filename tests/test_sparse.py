@@ -24,9 +24,10 @@ def test_sparse_and_hybrid_use_only_adaptation_labels():
     p2 = _perturb(p, adapt)
     for kind in ("ridge", "rbf"):
         assert np.allclose(sparse_predict(p, adapt, kind), sparse_predict(p2, adapt, kind))
-    a, (m, s) = hybrid_stage(p, adapt)
-    b, (m2, s2) = hybrid_stage(p2, adapt)
-    assert np.allclose(a, b) and np.allclose(m, m2) and np.allclose(s, s2)
+    for kind in ("ridge", "rbf"):
+        a, (m, s) = hybrid_stage(p, adapt, kind=kind)
+        b, (m2, s2) = hybrid_stage(p2, adapt, kind=kind)
+        assert np.allclose(a, b) and np.allclose(m, m2) and np.allclose(s, s2)
 
 
 @pytest.mark.skipif(not have, reason="raw registry files not present")

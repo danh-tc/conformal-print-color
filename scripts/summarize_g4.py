@@ -57,7 +57,7 @@ def envelopes(g, levels, rng):
         lo, hi = np.percentile(boot, [2.5, 97.5])
         d = mh - ms
         verdict = ("hybrid better" if hi < 0 and abs(d) > MARGIN else
-                   "sparse better" if lo > 0 and abs(d) > MARGIN else "equivalent")
+                   "sparse better" if lo > 0 and abs(d) > MARGIN else "inconclusive")
         best_s = sp_f.columns[(S.mean(0) <= f)][np.argmin(sp_b[S.mean(0) <= f])] if (S.mean(0) <= f).any() else "none"
         ok = F.mean(0) <= f
         best_h = hy_f.columns[ok][np.argmin(M.mean(0)[ok])] if ok.any() else "none"
@@ -69,8 +69,8 @@ def envelopes(g, levels, rng):
 def sparse_at(g, fdr):
     """Smallest sparse B (either variant) whose mean FDP <= fdr."""
     c = g[g.method.isin(["M2r", "M2k"])].groupby(["method", "B"]).fdp.mean()
-    ok = c[c <= fdr]
-    return (int(ok.index.get_level_values("B").min()), ok.idxmin()[0]) if len(ok) else (CHART, "none")
+    ok = c[c <= fdr].reset_index().sort_values(["B", "method"])
+    return (int(ok.B.iloc[0]), ok.method.iloc[0]) if len(ok) else (CHART, "none")
 
 
 def main():
@@ -93,7 +93,7 @@ def main():
                "Equal measurement; statistical reliability as the contribution" if ns == 0 else
                "Narrow claim to reliability assessment; consider conference" if ns == 6 else
                "Analyse when conformal selection helps (by family)")
-    gate = pd.DataFrame([{"hybrid_better": nh, "sparse_better": ns, "equivalent": 6 - nh - ns, "outcome": outcome}])
+    gate = pd.DataFrame([{"hybrid_better": nh, "sparse_better": ns, "inconclusive": 6 - nh - ns, "outcome": outcome}])
     # M4 vs M5 at nominal q
     mm = nom[nom.method.isin(["M4", "M5"]) & nom.q.isin([0.05, 0.10]) & (nom.tau == 2)]
     m45 = mm.pivot_table(index=["pair", "A", "N", "q"], columns="method",

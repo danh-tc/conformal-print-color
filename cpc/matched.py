@@ -5,9 +5,16 @@ import numpy as np
 
 
 def raw_files(res_dir, prefix, kind):
-    """Raw per-direction result files `{prefix}_{kind}_{SRC}_{TGT}.csv`, never `*_summary.csv`."""
-    return sorted(p for p in Path(res_dir).glob(f"{prefix}_{kind}_*.csv")
-                  if not p.name.endswith("_summary.csv"))
+    """Raw per-direction result files `{prefix}_{kind}_{SRC}_{TGT}.csv` or `.csv.gz` (the gzipped
+    copy is used when the plain file is absent), never `*_summary.csv`."""
+    found = {}
+    for p in sorted(Path(res_dir).glob(f"{prefix}_{kind}_*.csv*")):
+        if p.name.endswith("_summary.csv") or p.suffix not in (".csv", ".gz"):
+            continue
+        stem = p.name[:-3] if p.suffix == ".gz" else p.name
+        if stem not in found or p.suffix == ".csv":
+            found[stem] = p
+    return [found[k] for k in sorted(found)]
 
 
 def envelope(mean_fdr, mean_red, level):

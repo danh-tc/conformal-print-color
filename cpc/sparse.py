@@ -4,6 +4,7 @@ Only labels of the sparse / adaptation set enter `sparse_predict` and `hybrid_st
 """
 import numpy as np
 from scipy.interpolate import RBFInterpolator
+from sklearn.model_selection import KFold
 
 from .color import delta_e00
 from .models import Residual, adapt_residual
@@ -32,11 +33,17 @@ def sparse_predict(pair, idx, kind="ridge"):
     raise ValueError(kind)
 
 
-def hybrid_stage(pair, adapt, seed=0):
-    """Sparse ridge refit on `adapt` plus the frozen error ranker (ridge on cross-fitted
-    adaptation residuals). Returns (pred Lab on chart, (m, s))."""
+def hybrid_stage(pair, adapt, seed=0, kind="ridge"):
+    """Sparse refit on `adapt` (ridge = G4 pre-registered; rbf = G4.3 exploratory) plus the frozen
+    error ranker (ridge on 5-fold cross-fitted adaptation residuals). Returns (pred Lab, (m, s))."""
     x = pair["cmyk"] / 100
-    pred, oof = adapt_residual(x, pair["lab_src"], pair["lab_tgt"][adapt], adapt, seed=seed)
+    if kind == "ridge":
+        pred, oof = adapt_residual(x, pair["lab_src"], pair["lab_tgt"][adapt], adapt, seed=seed)
+    else:
+        pred = sparse_predict(pair, adapt, kind)
+        oof = np.empty((len(adapt), 3))
+        for tr, te in KFold(5, shuffle=True, random_state=seed).split(adapt):
+            oof[te] = sparse_predict(pair, adapt[tr], kind)[adapt[te]]
     ya = logz(delta_e00(pair["lab_tgt"][adapt], oof))
     return pred, RidgeLog().fit(x[adapt], ya).predict(x)
 

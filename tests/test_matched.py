@@ -10,6 +10,12 @@ def test_raw_files_exclude_summaries(tmp_path):
     assert [p.name for p in raw_files(tmp_path, "g33", "matched")] == ["g33_matched_F51_F52.csv"]
 
 
+def test_raw_files_read_gzip_when_plain_absent(tmp_path):
+    for n in ("g4_main_F51_F52.csv", "g4_main_F51_F52.csv.gz", "g4_main_PC10_PC11.csv.gz", "g4_main_summary.csv"):
+        (tmp_path / n).write_text("x\n")
+    assert [p.name for p in raw_files(tmp_path, "g4", "main")] == ["g4_main_F51_F52.csv", "g4_main_PC10_PC11.csv.gz"]
+
+
 def test_envelope():
     assert envelope([0.02, 0.08, 0.12], [0.1, 0.3, 0.5], 0.10) == 0.3
     assert envelope([0.2], [0.9], 0.10) == 0.0
