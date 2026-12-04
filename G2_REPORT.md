@@ -89,3 +89,12 @@ with conversion-aware stacking, which must beat B6 and B2.
   predicted improvement is small (finding 8), and (b) the effect of K-lock (finding 4), since
   part of the gain may come from controlling K, not from the stacking weights.
 - B2 and B6 are the baselines to beat. Report a negative result if G4 does not beat B6.
+
+## Addendum (04/12/2026, owner review of G2)
+- Finding 9 is reworded: the gap between the discrete oracle and the surrogate floor may come
+  from candidate density, surrogate interpolation error and continuous-optimization error. It
+  is **not** attributed to chart density alone, and the floor is not a physical limit.
+- Negative transfer was observed clearly in one of six directions (F51→F52). No claim is made
+  that it is common across printing conditions.
+- Owner-noted K effect on tails (F51→F52, B6 P95): free 13.18 / 11.91 vs klock 11.76 / 11.43 at
+  N = 25 / 50. G4 uses klock as the primary constraint.
