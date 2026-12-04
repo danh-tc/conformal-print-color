@@ -25,6 +25,8 @@ RANKERS_STATIC = ("res_poly", "res_rbf", "res_gpr", "colour", "xd")
 RANKERS = ("random",) + RANKERS_STATIC + ("xd_adapt",)
 OTHER = {"F51": ("PC10", "PC11"), "F52": ("PC10", "PC11"),
          "PC10": ("F51", "F52"), "PC11": ("F51", "F52")}
+# CRPC targets learn from all four Fogra and APTEC directions (G3.4 P3 pre-registration).
+OTHER_PAIRS = {t: [("F51", "F52"), ("F52", "F51"), ("PC10", "PC11"), ("PC11", "PC10")] for t in ("CR5", "CR6")}
 XD_ADAPT_SEED = 0
 
 
@@ -116,10 +118,14 @@ def xd_training(load_pair, tgt, A):
     """Residuals from the two directions of the *other* family at the same A.
     Returns (cmyk rows, colour-feature rows, log z rows) stacked over both directions, and
     the per-patch mean log z with its patch index (for the GPR on CMYK)."""
-    a, b = OTHER[tgt]
+    if tgt in OTHER_PAIRS:
+        pairs = OTHER_PAIRS[tgt]
+    else:
+        a, b = OTHER[tgt]
+        pairs = ((a, b), (b, a))
     rows_x, rows_f, rows_y, per = [], [], [], []
     adapt = np.sort(np.random.default_rng(XD_ADAPT_SEED).choice(1588, 50, replace=False))
-    for s, t in ((a, b), (b, a)):
+    for s, t in pairs:
         p = load_pair(s, t)
         pred, _ = predict_fixed(p, A, adapt if A == 50 else None)
         z = delta_e00(p["lab_tgt"], pred)

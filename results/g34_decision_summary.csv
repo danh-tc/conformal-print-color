@@ -1,0 +1,5 @@
+ranker,matched_better_all_N,dirs_mucal_worse_control,verdict
+cmyk_ridge,False,2,cfBH equal but better FDR control
+col_ridge,False,2,cfBH equal but better FDR control
+res_gpr,False,2,cfBH equal but better FDR control
+res_rbf,False,2,cfBH equal but better FDR control
