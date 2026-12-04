@@ -77,3 +77,8 @@ Outcomes:
 - C1 fails → no method gain over B6; the paper is an analysis paper with B6 (+ fallback if it
   helps tails) as the recommendation.
 The free-K results are reported for every method with the same τ*, as secondary.
+
+## τ* (frozen 04/12/2026 from prototype seeds 2000–2029, before any final seed)
+Rule applied by `scripts/select_tau_g4.py` → `results/g4_tau_star.json`: **τ* = 0.25**
+(smallest τ with mean P95(P) ≤ mean P95(B0) in all six directions at N = 25, 50 under klock;
+minimum margin +0.066). Prototype ran clean (0 RBF fallbacks, all TAC/K assertions passed).
