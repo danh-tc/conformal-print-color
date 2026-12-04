@@ -1,11 +1,15 @@
 """Summarise G3.3 per the pre-registration. Usage: python -I scripts/summarize_g33.py"""
 from pathlib import Path
 
+import sys
+
 import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "results"
+sys.path.insert(0, str(ROOT))
+from cpc.matched import raw_files  # noqa: E402
 Q = 0.10
 LEVELS = (0.05, 0.10)
 BASELINES = ("naive", "cpnorm", "plugin")
@@ -13,7 +17,7 @@ B = 1000
 
 
 def load(kind):
-    return pd.concat([pd.read_csv(p) for p in sorted(RES.glob(f"g33_{kind}_*.csv"))])
+    return pd.concat([pd.read_csv(p) for p in raw_files(RES, "g33", kind)])
 
 
 def ci(x):
