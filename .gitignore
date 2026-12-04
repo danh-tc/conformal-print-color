@@ -3,3 +3,5 @@ __pycache__/
 data/raw
 results/proto_*.csv.gz
 results/floor_*.npz
+results/g2_*_perquery.npz
+results/g2_proto_*.csv.gz
