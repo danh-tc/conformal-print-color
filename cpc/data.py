@@ -12,6 +12,8 @@ FILES = {
     "F52": "FOGRA52.txt",
     "PC10": "APTEC_PC10_CardBoard_2023_v1.txt",
     "PC11": "APTEC_PC11_CCNB_2023_v1.txt",
+    "CR5": "ISO15339-CRPC5.txt",
+    "CR6": "ISO15339-CRPC6.txt",
 }
 
 # SHA-256 of the files actually used. FOGRA51/52 were obtained from a public
@@ -24,6 +26,9 @@ SHA256 = {
     # PC10/PC11: original registry files supplied by the project owner (03/12/2026).
     "APTEC_PC10_CardBoard_2023_v1.txt": "7471baa432683520d15d471a81d05876f1d0dc7fd9aad98025e43f41a0249956",
     "APTEC_PC11_CCNB_2023_v1.txt": "45b3f8ba9d24588a2f91ffbc24b4f821969dd0de2db5a4f87ad9f55e9ce8617d",
+    # ISO 15339-2 CRPC5/6 (standards.iso.org), supplied by the project owner (04/12/2026).
+    "ISO15339-CRPC5.txt": "9eaba6bcc2551f1542aabbf9ae6e9d48dbe4e86960eb83c9fd6ee2259cc1df12",
+    "ISO15339-CRPC6.txt": "dc0634ee55b097b9d0f0a6d53f53303c1a75e7f19ed1bc3b7e9b633c2f2af0c3",
 }
 
 N_ROWS = 1617
@@ -67,7 +72,8 @@ def load_domain(name, raw_dir=RAW, check_sha=True):
     header, rows = read_cgats(path)
     assert header.get("NUMBER_OF_SETS") == str(N_ROWS), header.get("NUMBER_OF_SETS")
     assert len(rows) == N_ROWS, len(rows)
-    assert "M1" in header.get("INSTRUMENTATION", "") or header.get("FILTER") == "M1"
+    assert ("M1" in header.get("INSTRUMENTATION", "") or header.get("FILTER") == "M1"
+            or header.get("MEASUREMENT_GEOMETRY", "").endswith("M1"))
     cmyk, lab = rows[:, 1:5], rows[:, 5:8]
     assert cmyk.min() >= 0 and cmyk.max() <= 100
     assert lab[:, 0].min() >= 0 and lab[:, 0].max() <= 100
