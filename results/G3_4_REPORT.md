@@ -65,10 +65,10 @@ Conclusion: the guarantee depends on exchangeability between calibration and tes
 
 ## P3 — third dataset: ISO 15339 CRPC5 ↔ CRPC6
 - Audit passed: 1617 rows, 1588 unique CMYK, 29 duplicate groups, M1. Lookup safe fraction: 72.5% at A = 0; 74.2% / 77.8% at A = 1.
-- **Caveat:** the CRPC are synthetic, smoothed characterized reference conditions, not measurements of a single press run.
+- **Caveat:** this is external *reference-data* validation, not independent real-press validation. The CRPC are synthetic, smoothed characterized reference conditions, not measurements of a single press run.
 
 **Pre-registered criteria (`g34p3_criteria_summary.csv`): C1, C2 and C3 all hold, so the dataset confirms.**
-- **C1 holds.** cfBH FDR ≤ q + 2SE in all 48 cells (A ∈ {0, 1, 50}, 4 rankers, N ∈ {100, 200}). Coverage is within 3 SE of nominal (≈ 0.901 vs 0.90) everywhere.
+- **C1 holds.** cfBH FDR ≤ q + 2SE in all 48 cells (A ∈ {0, 1, 50}, 4 rankers, N ∈ {100, 200}). Coverage: the pre-registered code checks only the lower side (mean ≥ nominal − 3 SE). A two-sided check, added after review, also holds: max |mean − nominal| / SE = 1.49 over 96 cell × radius values.
 - **C2 holds.** cmyk_ridge at A = 1 gives:
 
   | Direction | R/1588 | FDR |
@@ -84,6 +84,15 @@ Conclusion: the guarantee depends on exchangeability between calibration and tes
 - On matched FDR, cfBH beats mucal in most cells but not all of them (`matched_better_all_N` = False).
 - cfBH is 0.5–3 points below mutopk for cmyk_ridge, and up to 8 points below it for col_ridge CR6→CR5 N = 100.
 - Some bootstrap CIs at the envelope boundary are unstable (a wide lower bound when the envelope jumps between grid points). They are reported as computed.
+
+**Review note (after results; does not change the pre-registered verdict).** The decision rule in
+`summarize_g34.decision` requires `lo_mucal > 0` in ≥ 3 directions per N. It was written for the 4 Fogra/APTEC
+directions. CRPC has only 2, so `matched_better_all_N` is False by construction there. Reported per direction
+instead (A = 1, f = 0.10, cfBH − mucal envelope, 95% bootstrap CI):
+- 12 of 16 cells have CI > 0.
+- CR6→CR5 res_gpr at N = 100 is −1.1 points (CI −1.8 to −0.3): cfBH is worse here.
+- Three N = 200 cells have a positive point estimate (+13 to +21 points) but a lower bound below 0: cmyk_ridge in both directions, and col_ridge CR6→CR5. This is the envelope-boundary instability noted above.
+- Even with a "both directions" rule, N = 200 would not pass for cmyk_ridge, so the CRPC classification stays "equal but better FDR control".
 
 **Also reported:**
 - A = 0 (no target information): R ≈ 0–2%. No useful selection without adaptation.
