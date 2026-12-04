@@ -3,3 +3,8 @@ __pycache__/
 .pytest_cache/
 # Registry data are not redistributed; see data/README.md
 data/raw/*.txt
+
+# G3.4 raw outputs are committed gzipped (size limit)
+results/g34_*_F5*.csv
+results/g34_*_PC1*.csv
+results/g34p3_matched_CR*.csv
